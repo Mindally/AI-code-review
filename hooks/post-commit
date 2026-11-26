@@ -1,0 +1,68 @@
+set -euo pipefail
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+OUT_DIR="${REVIEW_OUT_DIR:-$(cd "$REPO_ROOT/.." && pwd)/out}"
+mkdir -p "$OUT_DIR"
+
+COMMIT="$(git rev-parse HEAD)"
+
+if git rev-parse --verify -q HEAD~1 >/dev/null; then
+    PARENT="$(git rev-parse HEAD~1)"
+    DIFF_RANGE="$PARENT $COMMIT"
+else
+    PARENT=""
+    EMPTY_TREE="$(git hash-object -t tree /dev/null)"
+    DIFF_RANGE="$EMPTY_TREE $COMMIT"
+fi
+
+CHANGED_FILES="$(git -c core.quotepath=false diff --name-only $DIFF_RANGE -- '*.bsl' || true)"
+
+if [ -z "$CHANGED_FILES" ]; then
+    echo "[post-commit] В коммите нет изменений .bsl — пропускаю."
+    exit 0
+fi
+
+AUTHOR_NAME="$(git log -1 --format='%an' "$COMMIT")"
+AUTHOR_EMAIL="$(git log -1 --format='%ae' "$COMMIT")"
+COMMIT_MSG="$(git log -1 --format='%s' "$COMMIT")"
+COMMIT_DATE="$(git log -1 --format='%aI' "$COMMIT")"
+
+TMP_DIFF="$(mktemp)"
+trap 'rm -f "$TMP_DIFF"' EXIT
+git -c core.quotepath=false diff -U3 $DIFF_RANGE -- '*.bsl' > "$TMP_DIFF"
+
+python3 - "$OUT_DIR" "$COMMIT" "$PARENT" "$AUTHOR_NAME" "$AUTHOR_EMAIL" \
+          "$COMMIT_MSG" "$COMMIT_DATE" "$CHANGED_FILES" "$TMP_DIFF" <<'PY'
+import json, sys, os, datetime
+
+(out_dir, commit, parent, author_name, author_email,
+ commit_msg, commit_date, changed_files_raw, diff_path) = sys.argv[1:10]
+
+with open(diff_path, encoding="utf-8") as f:
+    diff_text = f.read()
+
+data = {
+    "commit": commit,
+    "parent": parent or None,
+    "author": {"name": author_name, "email": author_email},
+    "message": commit_msg,
+    "date": commit_date,
+    "changed_bsl_files": [f for f in changed_files_raw.splitlines() if f.strip()],
+    "diff": diff_text,
+    "collected_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+}
+
+short = commit[:10]
+path = os.path.join(out_dir, f"diff_{short}.json")
+with open(path, "w", encoding="utf-8") as f:
+    json.dump(data, f, ensure_ascii=False, indent=2)
+
+# latest.json — чтобы оркестратору было удобно брать «последнее изменение»
+latest = os.path.join(out_dir, "latest.json")
+with open(latest, "w", encoding="utf-8") as f:
+    json.dump(data, f, ensure_ascii=False, indent=2)
+
+print(f"[post-commit] Сохранено: {path}")
+print(f"[post-commit] Файлов .bsl: {len(data['changed_bsl_files'])}, "
+      f"размер diff: {len(diff_text)} символов")
+PY
