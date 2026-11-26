@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 set -euo pipefail
 
 REPO_ROOT="$(git rev-parse --show-toplevel)"
@@ -31,7 +32,7 @@ TMP_DIFF="$(mktemp)"
 trap 'rm -f "$TMP_DIFF"' EXIT
 git -c core.quotepath=false diff -U3 $DIFF_RANGE -- '*.bsl' > "$TMP_DIFF"
 
-python3 - "$OUT_DIR" "$COMMIT" "$PARENT" "$AUTHOR_NAME" "$AUTHOR_EMAIL" \
+python - "$OUT_DIR" "$COMMIT" "$PARENT" "$AUTHOR_NAME" "$AUTHOR_EMAIL" \
           "$COMMIT_MSG" "$COMMIT_DATE" "$CHANGED_FILES" "$TMP_DIFF" <<'PY'
 import json, sys, os, datetime
 

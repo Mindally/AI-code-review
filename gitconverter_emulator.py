@@ -43,14 +43,47 @@ def run(cmd, cwd=None, check=True):
 
 
 def ensure_repo(repo_path: Path):
+    """Инициализирует Git-репозиторий, если его ещё нет, и ставит хуки."""
     if (repo_path / ".git").exists():
         print(f"[i] Репозиторий уже существует: {repo_path}")
+        _install_hooks(repo_path)
         return
-    print(f"[+] Инициализация Git-репозитория: {repo_path}")
+
+    print(f"[+] Инициализирую Git-репозиторий: {repo_path}")
     repo_path.mkdir(parents=True, exist_ok=True)
+
     run(["git", "init", "-b", "main"], cwd=repo_path)
     run(["git", "config", "user.name", "GitConverter Emulator"], cwd=repo_path)
     run(["git", "config", "user.email", "emulator@example.com"], cwd=repo_path)
+
+    run(["git", "config", "--local", "--unset", "core.hooksPath"],
+        cwd=repo_path, check=False)
+
+    _install_hooks(repo_path)
+
+
+def _install_hooks(repo_path: Path):
+    hooks_src = (Path(__file__).resolve().parent / 'hooks')
+    hooks_dst = repo_path.resolve() / '.git' / 'hooks'
+
+    if not hooks_src.is_dir():
+        return
+
+    hooks_dst.mkdir(parents=True, exist_ok=True)
+
+    installed = []
+    for hook in hooks_src.iterdir():
+        if not hook.is_file():
+            continue
+        dst = hooks_dst / hook.name
+        try:
+            shutil.copy2(hook, dst)
+            dst.chmod(0o755)
+            installed.append(hook.name)
+        except Exception as e:
+            print(f"  ! Не удалось установить {hook.name}: {e}")
+    if installed:
+        print(f"[i] Установлены хуки: {installed}")
 
 
 def commit_version(repo_path: Path, examples_path: Path, version: dict, index: int):

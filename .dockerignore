@@ -1,0 +1,7 @@
+.git/
+repo_1c/
+out/
+__pycache__/
+*.pyc
+.env
+tools/_bsl_tmp/

@@ -1,0 +1,14 @@
+.env
+
+repo_1c/
+out/
+
+__pycache__/
+*.pyc
+
+.vscode/
+.idea/
+
+tools/*.jar
+
+*.log

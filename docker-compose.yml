@@ -1,0 +1,35 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ai-review-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        ollama serve &
+        SRV=$$!
+        echo "Жду запуска Ollama…"
+        until ollama list >/dev/null 2>&1; do sleep 1; done
+        echo "Скачиваю/проверяю модель…"
+        ollama pull yandex/YandexGPT-5-Lite-8B-instruct-GGUF
+        echo "Ollama готова."
+        wait $$!
+
+  reviewer:
+    build: .
+    container_name: ai-review-runner
+    depends_on:
+      - ollama
+    environment:
+      - OLLAMA_URL=http://ollama:11434/api/generate
+    env_file:
+      - .env
+    volumes:
+      - ./:/app
+    working_dir: /app
+
+volumes:
+  ollama_data:

@@ -1,0 +1,9 @@
+*.sh        text eol=lf
+hooks/*     text eol=lf
+
+*.jar       binary
+*.png       binary
+*.jpg       binary
+
+*.py        text eol=lf
+*.md        text eol=lf
