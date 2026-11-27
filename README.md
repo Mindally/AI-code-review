@@ -56,22 +56,22 @@
 ### Установка
 
 1. **Клонируйте репозиторий:**
-   ```bash
-   git clone https://github.com/<ваш-логин>/ai-code-review.git
+   ```
+   https://github.com/Mindally/AI-code-review.git
    cd ai-code-review
    ```
 
 2. **Скачайте BSL Language Server:**
-   Возьмите последний `bsl-language-server-*-exec.jar` из
+   Возьмите `bsl-language-server-1.1.0-rc.10-exec.jar` из
    [релизов на GitHub](https://github.com/1c-syntax/bsl-language-server/releases)
    и положите в `tools/`.
 
 3. **Создайте `.env`** (по образцу `.env.example`):
-   ```bash
+   ```
    cp .env.example .env
    ```
    Заполните:
-   ```dotenv
+   ```
    EMAIL_SENDER=you@yandex.ru
    EMAIL_PASSWORD=ваш_пароль_приложения
    SMTP_HOST=smtp.yandex.ru
@@ -83,7 +83,7 @@
    > Обычный пароль от ящика SMTP не примет.
 
 4. **Запустите:**
-   ```bash
+   ```
    docker compose up --build
    ```
    Первый запуск займёт 10–20 минут (скачивание модели ~5 ГБ).
